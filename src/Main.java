@@ -15,7 +15,7 @@ import javax.swing.SwingUtilities;
 /**
  * Main - starts the LogicFlow desktop window.
  * Builds a demo circuit (one Switch wired to one LED) and a dark toolbar
- * that spawns new Switch, LED, AND, and OR components on open grid cells.
+ * that spawns new Switch, LED, AND, OR, NOT, and XOR components on open grid cells.
  */
 public class Main {
     private static final Color TOOLBAR_BG = new Color(0x161A21);
@@ -73,6 +73,8 @@ public class Main {
         toolbar.add(createSpawnButton("LED", "led"));
         toolbar.add(createSpawnButton("AND", "and"));
         toolbar.add(createSpawnButton("OR", "or"));
+        toolbar.add(createSpawnButton("+ NOT", "not"));
+        toolbar.add(createSpawnButton("+ XOR", "xor"));
         return toolbar;
     }
 
@@ -107,6 +109,12 @@ public class Main {
         } else if (type.equals("led")) {
             width = LedOutput.BOX_WIDTH;
             height = LedOutput.BOX_HEIGHT;
+        } else if (type.equals("not")) {
+            width = NotGate.GATE_WIDTH;
+            height = NotGate.GATE_HEIGHT;
+        } else if (type.equals("xor")) {
+            width = XorGate.GATE_WIDTH;
+            height = XorGate.GATE_HEIGHT;
         } else {
             width = AndGate.GATE_WIDTH;
             height = AndGate.GATE_HEIGHT;
@@ -127,8 +135,12 @@ public class Main {
             c = new LedOutput(row, col, "LED");
         } else if (type.equals("and")) {
             c = new AndGate(row, col, "AND");
-        } else {
+        } else if (type.equals("or")) {
             c = new OrGate(row, col, "OR");
+        } else if (type.equals("not")) {
+            c = new NotGate(row, col, "NOT");
+        } else {
+            c = new XorGate(row, col, "XOR");
         }
 
         board.addComponent(c);
