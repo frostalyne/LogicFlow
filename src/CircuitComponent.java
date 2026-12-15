@@ -38,6 +38,20 @@ public abstract class CircuitComponent {
     /** Paints this component at its current position. */
     public abstract void draw(Graphics2D g);
 
+    /** Moves this component to a grid cell and updates its pixel position. */
+    public void setPosition(int row, int col) {
+        this.row = row;
+        this.col = col;
+        this.x = col * CircuitBoard.CELL_SIZE;
+        this.y = row * CircuitBoard.CELL_SIZE;
+    }
+
+    /** Moves this component's top-left pixel position without changing its cell. */
+    public void setPixelPosition(int x, int y) {
+        this.x = x;
+        this.y = y;
+    }
+
     /** Returns true when the given screen point is inside this component's box. */
     public boolean contains(int mouseX, int mouseY) {
         return mouseX >= x && mouseX <= x + width

@@ -75,7 +75,18 @@ public class CircuitBoard {
 
     /** Returns true when the given pixel rectangle touches any existing component. */
     private boolean overlapsAny(int px, int py, int width, int height) {
+        return overlapsAny(px, py, width, height, null);
+    }
+
+    /**
+     * Returns true when the given pixel rectangle touches any existing
+     * component other than the ignored one.
+     */
+    private boolean overlapsAny(int px, int py, int width, int height, CircuitComponent ignore) {
         for (CircuitComponent c : components) {
+            if (c == ignore) {
+                continue;
+            }
             boolean overlapX = px < c.getX() + c.getWidth() && px + width > c.getX();
             boolean overlapY = py < c.getY() + c.getHeight() && py + height > c.getY();
             if (overlapX && overlapY) {
@@ -83,6 +94,96 @@ public class CircuitBoard {
             }
         }
         return false;
+    }
+
+    /** Returns true when a component of the given size fits on this cell. */
+    public boolean isCellOpen(int row, int col, int width, int height, CircuitComponent ignore) {
+        if (row < 0 || row >= ROWS || col < 0 || col >= COLS) {
+            return false;
+        }
+        int px = col * CELL_SIZE;
+        int py = row * CELL_SIZE;
+        if (px + width > COLS * CELL_SIZE || py + height > ROWS * CELL_SIZE) {
+            return false;
+        }
+        return !overlapsAny(px, py, width, height, ignore);
+    }
+
+    /** Clears every grid cell that points at the given component. */
+    public void removeFromGrid(CircuitComponent c) {
+        for (int r = 0; r < ROWS; r++) {
+            for (int k = 0; k < COLS; k++) {
+                if (grid[r][k] == c) {
+                    grid[r][k] = null;
+                }
+            }
+        }
+    }
+
+    /**
+     * Moves a component to a grid cell and records it there.
+     * Wires follow automatically because every pin reads its parent position.
+     * Returns false when the cell is busy or out of bounds.
+     */
+    public boolean moveComponent(CircuitComponent c, int row, int col) {
+        if (c == null || !isCellOpen(row, col, c.getWidth(), c.getHeight(), c)) {
+            return false;
+        }
+        removeFromGrid(c);
+        c.setPosition(row, col);
+        grid[row][col] = c;
+        return true;
+    }
+
+    /**
+     * Finds the open cell closest to a dropped pixel position, ignoring the
+     * dropped component itself. Returns {row, col}, or null when none fits.
+     */
+    public int[] findSnapCell(CircuitComponent c, int px, int py) {
+        if (c == null) {
+            return null;
+        }
+        int desiredRow = clamp(Math.round((float) py / CELL_SIZE), 0, ROWS - 1);
+        int desiredCol = clamp(Math.round((float) px / CELL_SIZE), 0, COLS - 1);
+        int[] best = null;
+        int bestDist = Integer.MAX_VALUE;
+        for (int r = 0; r < ROWS; r++) {
+            for (int k = 0; k < COLS; k++) {
+                if (!isCellOpen(r, k, c.getWidth(), c.getHeight(), c)) {
+                    continue;
+                }
+                int dr = r - desiredRow;
+                int dc = k - desiredCol;
+                int dist = dr * dr + dc * dc;
+                if (dist < bestDist) {
+                    bestDist = dist;
+                    best = new int[] { r, k };
+                }
+            }
+        }
+        return best;
+    }
+
+    /**
+     * Snaps a component to the open cell nearest its dropped pixel position.
+     * Returns false when no open cell exists.
+     */
+    public boolean snapComponent(CircuitComponent c, int px, int py) {
+        int[] cell = findSnapCell(c, px, py);
+        if (cell == null) {
+            return false;
+        }
+        return moveComponent(c, cell[0], cell[1]);
+    }
+
+    private int clamp(int value, int min, int max) {
+        if (value < min) {
+            return min;
+        }
+        if (value > max) {
+            return max;
+        }
+        return value;
     }
 
     public CircuitComponent[][] getGrid() {
