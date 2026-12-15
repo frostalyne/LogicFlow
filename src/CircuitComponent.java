@@ -56,6 +56,20 @@ public abstract class CircuitComponent {
         g.drawOval(px - 5, py - 5, 10, 10);
     }
 
+    /** Draws a pin dot with a cyan glow behind it when its signal is true. */
+    protected void drawGlowPin(Graphics2D g, Pin pin) {
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        if (pin.getSignalState()) {
+            int px = pin.getWorldX();
+            int py = pin.getWorldY();
+            g.setColor(new Color(34, 211, 238, 55));
+            g.fillOval(px - 10, py - 10, 20, 20);
+            g.setColor(new Color(34, 211, 238, 110));
+            g.fillOval(px - 7, py - 7, 14, 14);
+        }
+        drawPinDot(g, pin);
+    }
+
     public int getRow() {
         return row;
     }

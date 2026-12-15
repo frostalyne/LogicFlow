@@ -1,11 +1,31 @@
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Cursor;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
 import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
 /**
  * Main - starts the LogicFlow desktop window.
- * Builds a demo circuit with one SwitchInput wired to one LedOutput.
+ * Builds a demo circuit (one Switch wired to one LED) and a dark toolbar
+ * that spawns new Switch, LED, AND, and OR components on open grid cells.
  */
 public class Main {
+    private static final Color TOOLBAR_BG = new Color(0x161A21);
+    private static final Color BUTTON_BG = new Color(0x2A303C);
+    private static final Color BUTTON_FG = new Color(0xE5E7EB);
+    private static final Color MUTED_FG = new Color(0x9CA3AF);
+
+    private static CircuitBoard board;
+    private static CircuitPanel panel;
+
     public static void main(String[] args) {
         SwingUtilities.invokeLater(new Runnable() {
             @Override
@@ -16,7 +36,7 @@ public class Main {
     }
 
     private static void createWindow() {
-        CircuitBoard board = new CircuitBoard();
+        board = new CircuitBoard();
 
         // Demo circuit: a switch on the left, an LED on the right.
         SwitchInput switchInput = new SwitchInput(8, 4, "Switch");
@@ -26,13 +46,93 @@ public class Main {
         board.addWire(new Wire(switchInput.getOutputPins().get(0), led.getInputPins().get(0)));
         board.stepSimulation();
 
-        CircuitPanel panel = new CircuitPanel(board);
+        panel = new CircuitPanel(board);
 
         JFrame frame = new JFrame("LogicFlow");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setSize(1000, 700);
         frame.setLocationRelativeTo(null);
-        frame.add(panel);
+        frame.setLayout(new BorderLayout());
+        frame.add(createToolbar(), BorderLayout.NORTH);
+        frame.add(panel, BorderLayout.CENTER);
         frame.setVisible(true);
+    }
+
+    /** Builds the dark top toolbar with one spawn button per component type. */
+    private static JPanel createToolbar() {
+        JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 8));
+        toolbar.setBackground(TOOLBAR_BG);
+        toolbar.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(0x2E3642)));
+
+        JLabel title = new JLabel("Add component:");
+        title.setForeground(MUTED_FG);
+        title.setFont(new Font("SansSerif", Font.BOLD, 12));
+        toolbar.add(title);
+
+        toolbar.add(createSpawnButton("Switch", "switch"));
+        toolbar.add(createSpawnButton("LED", "led"));
+        toolbar.add(createSpawnButton("AND", "and"));
+        toolbar.add(createSpawnButton("OR", "or"));
+        return toolbar;
+    }
+
+    /** Creates one dark toolbar button that spawns the given component type. */
+    private static JButton createSpawnButton(String text, final String type) {
+        JButton button = new JButton(text);
+        button.setBackground(BUTTON_BG);
+        button.setForeground(BUTTON_FG);
+        button.setFocusPainted(false);
+        button.setOpaque(true);
+        button.setFont(new Font("SansSerif", Font.BOLD, 13));
+        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        button.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(0x3A4254)),
+                BorderFactory.createEmptyBorder(6, 16, 6, 16)));
+        button.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                spawn(type);
+            }
+        });
+        return button;
+    }
+
+    /** Adds a new component of the given type on the next open grid spot. */
+    private static void spawn(String type) {
+        int width;
+        int height;
+        if (type.equals("switch")) {
+            width = SwitchInput.CARD_WIDTH;
+            height = SwitchInput.CARD_HEIGHT;
+        } else if (type.equals("led")) {
+            width = LedOutput.BOX_WIDTH;
+            height = LedOutput.BOX_HEIGHT;
+        } else {
+            width = AndGate.GATE_WIDTH;
+            height = AndGate.GATE_HEIGHT;
+        }
+
+        // Each spawn goes to the first free cell, so new parts do not stack.
+        int[] cell = board.findOpenCell(width, height);
+        if (cell == null) {
+            return;
+        }
+        int row = cell[0];
+        int col = cell[1];
+
+        CircuitComponent c;
+        if (type.equals("switch")) {
+            c = new SwitchInput(row, col, "Switch");
+        } else if (type.equals("led")) {
+            c = new LedOutput(row, col, "LED");
+        } else if (type.equals("and")) {
+            c = new AndGate(row, col, "AND");
+        } else {
+            c = new OrGate(row, col, "OR");
+        }
+
+        board.addComponent(c);
+        board.stepSimulation();
+        panel.repaint();
     }
 }

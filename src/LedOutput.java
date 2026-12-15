@@ -10,8 +10,8 @@ import java.awt.RenderingHints;
  * The bulb glows bright cyan/yellow when its input signal is true.
  */
 public class LedOutput extends CircuitComponent {
-    private static final int BOX_WIDTH = 96;
-    private static final int BOX_HEIGHT = 100;
+    public static final int BOX_WIDTH = 96;
+    public static final int BOX_HEIGHT = 100;
     private static final int BULB_CENTER_Y = 44;
     private static final int BULB_RADIUS = 24;
 

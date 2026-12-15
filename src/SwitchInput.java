@@ -10,8 +10,8 @@ import java.awt.RenderingHints;
  * Clicking flips isOn between true (ON) and false (OFF).
  */
 public class SwitchInput extends CircuitComponent {
-    private static final int CARD_WIDTH = 96;
-    private static final int CARD_HEIGHT = 56;
+    public static final int CARD_WIDTH = 96;
+    public static final int CARD_HEIGHT = 56;
     private static final Color SIGNAL_COLOR = new Color(0x22D3EE);
 
     private boolean isOn;

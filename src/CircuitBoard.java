@@ -48,6 +48,43 @@ public class CircuitBoard {
         }
     }
 
+    /**
+     * Finds the first grid cell, scanning row by row, where a box of the given
+     * pixel size fits without touching an existing component.
+     * Returns {row, col}, or null when the board is full.
+     */
+    public int[] findOpenCell(int width, int height) {
+        int margin = 12;
+        for (int row = 1; row < ROWS; row++) {
+            for (int col = 1; col < COLS; col++) {
+                int px = col * CELL_SIZE;
+                int py = row * CELL_SIZE;
+                if (px + width + margin > COLS * CELL_SIZE) {
+                    continue;
+                }
+                if (py + height + margin > ROWS * CELL_SIZE) {
+                    continue;
+                }
+                if (!overlapsAny(px - margin, py - margin, width + margin * 2, height + margin * 2)) {
+                    return new int[] { row, col };
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Returns true when the given pixel rectangle touches any existing component. */
+    private boolean overlapsAny(int px, int py, int width, int height) {
+        for (CircuitComponent c : components) {
+            boolean overlapX = px < c.getX() + c.getWidth() && px + width > c.getX();
+            boolean overlapY = py < c.getY() + c.getHeight() && py + height > c.getY();
+            if (overlapX && overlapY) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public CircuitComponent[][] getGrid() {
         return grid;
     }
