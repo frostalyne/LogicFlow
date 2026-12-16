@@ -32,6 +32,56 @@ public class CircuitBoard {
         wires.add(w);
     }
 
+    /**
+     * Removes a component from the board. Every wire connected to any of its
+     * pins is removed too, and each removed wire resets its target pin to
+     * false. Then the simulation runs again.
+     */
+    public void deleteComponent(CircuitComponent c) {
+        if (c == null) {
+            return;
+        }
+        ArrayList<Wire> connected = new ArrayList<Wire>();
+        for (Wire w : wires) {
+            if (w.getSource().getParent() == c || w.getTarget().getParent() == c) {
+                connected.add(w);
+            }
+        }
+        for (Wire w : connected) {
+            w.getTarget().setSignalState(false);
+            wires.remove(w);
+        }
+        for (Pin p : c.getInputPins()) {
+            p.setSignalState(false);
+        }
+        for (Pin p : c.getOutputPins()) {
+            p.setSignalState(false);
+        }
+        removeFromGrid(c);
+        components.remove(c);
+        stepSimulation();
+    }
+
+    /** Removes a wire, resets its target pin to false, and runs the simulation. */
+    public void deleteWire(Wire w) {
+        if (w == null || !wires.remove(w)) {
+            return;
+        }
+        w.getTarget().setSignalState(false);
+        stepSimulation();
+    }
+
+    /** Removes every component, wire, and grid entry from the board. */
+    public void clearBoard() {
+        components.clear();
+        wires.clear();
+        for (int r = 0; r < ROWS; r++) {
+            for (int k = 0; k < COLS; k++) {
+                grid[r][k] = null;
+            }
+        }
+    }
+
     /** Returns true when the given input pin already has an incoming wire. */
     public boolean hasIncomingWire(Pin targetPin) {
         for (Wire w : wires) {

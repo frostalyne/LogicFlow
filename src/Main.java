@@ -58,29 +58,63 @@ public class Main {
         frame.setVisible(true);
     }
 
-    /** Builds the dark top toolbar with one spawn button per component type. */
+    /** Builds the dark top toolbar: spawn buttons on the left, Clear on the right. */
     private static JPanel createToolbar() {
-        JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 8));
+        JPanel toolbar = new JPanel(new BorderLayout());
         toolbar.setBackground(TOOLBAR_BG);
         toolbar.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(0x2E3642)));
+
+        JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 8));
+        left.setBackground(TOOLBAR_BG);
 
         JLabel title = new JLabel("Add component:");
         title.setForeground(MUTED_FG);
         title.setFont(new Font("SansSerif", Font.BOLD, 12));
-        toolbar.add(title);
+        left.add(title);
 
-        toolbar.add(createSpawnButton("Switch", "switch"));
-        toolbar.add(createSpawnButton("LED", "led"));
-        toolbar.add(createSpawnButton("AND", "and"));
-        toolbar.add(createSpawnButton("OR", "or"));
-        toolbar.add(createSpawnButton("+ NOT", "not"));
-        toolbar.add(createSpawnButton("+ XOR", "xor"));
+        left.add(createSpawnButton("Switch", "switch"));
+        left.add(createSpawnButton("LED", "led"));
+        left.add(createSpawnButton("AND", "and"));
+        left.add(createSpawnButton("OR", "or"));
+        left.add(createSpawnButton("+ NOT", "not"));
+        left.add(createSpawnButton("+ XOR", "xor"));
+
+        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 8));
+        right.setBackground(TOOLBAR_BG);
+        right.add(createClearButton());
+
+        toolbar.add(left, BorderLayout.WEST);
+        toolbar.add(right, BorderLayout.EAST);
         return toolbar;
     }
 
     /** Creates one dark toolbar button that spawns the given component type. */
     private static JButton createSpawnButton(String text, final String type) {
-        JButton button = new JButton(text);
+        JButton button = styleButton(new JButton(text));
+        button.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                spawn(type);
+            }
+        });
+        return button;
+    }
+
+    /** Creates the toolbar button that clears every component and wire. */
+    private static JButton createClearButton() {
+        JButton button = styleButton(new JButton("Clear"));
+        button.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                board.clearBoard();
+                panel.clearSelection();
+            }
+        });
+        return button;
+    }
+
+    /** Applies the dark toolbar button style. */
+    private static JButton styleButton(JButton button) {
         button.setBackground(BUTTON_BG);
         button.setForeground(BUTTON_FG);
         button.setFocusPainted(false);
@@ -90,12 +124,6 @@ public class Main {
         button.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(new Color(0x3A4254)),
                 BorderFactory.createEmptyBorder(6, 16, 6, 16)));
-        button.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                spawn(type);
-            }
-        });
         return button;
     }
 

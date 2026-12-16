@@ -5,10 +5,18 @@ import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Path2D;
+import javax.swing.AbstractAction;
+import javax.swing.ActionMap;
+import javax.swing.InputMap;
+import javax.swing.JComponent;
 import javax.swing.JPanel;
+import javax.swing.KeyStroke;
+import javax.swing.SwingUtilities;
 
 /**
  * CircuitPanel - the drawing canvas for the circuit.
@@ -16,13 +24,16 @@ import javax.swing.JPanel;
  * Dragging a component moves it smoothly and snaps it to an open grid cell
  * on release. Dragging from an output pin draws a live preview wire and
  * connects it to a free input pin on release. A quick click on a SwitchInput
- * toggles it.
+ * toggles it. Clicking a component or a wire selects it. Delete, Backspace,
+ * or a right-click removes the selected component or wire.
  */
 public class CircuitPanel extends JPanel {
     public static final Color BACKGROUND = new Color(0x1E222A);
     private static final Color DOT_COLOR = new Color(0x333C4A);
     private static final Color SIGNAL_COLOR = new Color(0x22D3EE);
     private static final Color HOVER_COLOR = new Color(0x67E8F9);
+    private static final Color SELECTION_GLOW_COLOR = new Color(103, 232, 249, 80);
+    private static final Color SELECTION_COLOR = new Color(0xE0F7FF);
     private static final int DRAG_THRESHOLD = 4;
     private static final int HOVER_RING_RADIUS = 10;
 
@@ -47,17 +58,35 @@ public class CircuitPanel extends JPanel {
     // Pin under the cursor for the hover ring.
     private Pin hoveredPin;
 
+    // Current selection. At most one of these is non-null.
+    private CircuitComponent selectedComponent;
+    private Wire selectedWire;
+
     public CircuitPanel(CircuitBoard board) {
         this.board = board;
         setBackground(BACKGROUND);
         setPreferredSize(new Dimension(
                 CircuitBoard.COLS * CircuitBoard.CELL_SIZE,
                 CircuitBoard.ROWS * CircuitBoard.CELL_SIZE));
+        setFocusable(true);
+
+        // Delete and Backspace remove the selected component or wire.
+        InputMap inputMap = getInputMap(JComponent.WHEN_FOCUSED);
+        ActionMap actionMap = getActionMap();
+        inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, 0), "deleteSelection");
+        inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_BACK_SPACE, 0), "deleteSelection");
+        actionMap.put("deleteSelection", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                deleteSelection();
+            }
+        });
 
         addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
-                handlePress(e.getX(), e.getY());
+                requestFocusInWindow();
+                handlePress(e.getX(), e.getY(), SwingUtilities.isRightMouseButton(e));
             }
 
             @Override
@@ -88,13 +117,20 @@ public class CircuitPanel extends JPanel {
 
     /**
      * Output pin presses start a wire preview and take priority over
-     * component drag hitboxes. Other presses pick a component to drag.
+     * component drag hitboxes. Other presses select the component or wire
+     * under the mouse and pick a component to drag. A right-click deletes
+     * the component, or else the wire, under the mouse.
      */
-    private void handlePress(int mouseX, int mouseY) {
+    private void handlePress(int mouseX, int mouseY, boolean rightClick) {
         pressedComponent = null;
         draggedComponent = null;
         dragging = false;
         wireSource = null;
+
+        if (rightClick) {
+            handleRightClick(mouseX, mouseY);
+            return;
+        }
 
         Pin outputPin = findOutputPinAt(mouseX, mouseY);
         if (outputPin != null) {
@@ -109,13 +145,106 @@ public class CircuitPanel extends JPanel {
 
         pressedComponent = findComponentUnderMouse(mouseX, mouseY);
         if (pressedComponent != null) {
+            selectedComponent = pressedComponent;
+            selectedWire = null;
             pressX = mouseX;
             pressY = mouseY;
             dragOffsetX = mouseX - pressedComponent.getX();
             dragOffsetY = mouseY - pressedComponent.getY();
+        } else {
+            Wire hitWire = findWireNear(mouseX, mouseY);
+            if (hitWire != null) {
+                selectedWire = hitWire;
+                selectedComponent = null;
+            } else {
+                selectedComponent = null;
+                selectedWire = null;
+            }
         }
         hoveredPin = findPinAt(mouseX, mouseY);
         repaint();
+    }
+
+    /** Right-click deletes the component, or else the wire, under the point. */
+    private void handleRightClick(int mouseX, int mouseY) {
+        CircuitComponent c = findComponentUnderMouse(mouseX, mouseY);
+        if (c != null) {
+            deleteComponent(c);
+            return;
+        }
+        Wire w = findWireNear(mouseX, mouseY);
+        if (w != null) {
+            deleteWire(w);
+        } else {
+            clearSelection();
+        }
+    }
+
+    /** Returns the selected component, or null. */
+    public CircuitComponent getSelectedComponent() {
+        return selectedComponent;
+    }
+
+    /** Returns the selected wire, or null. */
+    public Wire getSelectedWire() {
+        return selectedWire;
+    }
+
+    /** Clears the current selection and repaints. */
+    public void clearSelection() {
+        selectedComponent = null;
+        selectedWire = null;
+        repaint();
+    }
+
+    /** Deletes the selected component, or else the selected wire. */
+    private void deleteSelection() {
+        if (selectedComponent != null) {
+            deleteComponent(selectedComponent);
+        } else if (selectedWire != null) {
+            deleteWire(selectedWire);
+        }
+    }
+
+    /** Removes a component and its connected wires from the board. */
+    private void deleteComponent(CircuitComponent c) {
+        if (c == null) {
+            return;
+        }
+        if (selectedComponent == c) {
+            selectedComponent = null;
+        }
+        if (selectedWire != null
+                && (selectedWire.getSource().getParent() == c
+                || selectedWire.getTarget().getParent() == c)) {
+            selectedWire = null;
+        }
+        board.deleteComponent(c);
+        hoveredPin = null;
+        repaint();
+    }
+
+    /** Removes a wire from the board. */
+    private void deleteWire(Wire w) {
+        if (w == null) {
+            return;
+        }
+        if (selectedWire == w) {
+            selectedWire = null;
+        }
+        board.deleteWire(w);
+        repaint();
+    }
+
+    /** Returns the topmost wire whose curve is near the point, or null. */
+    private Wire findWireNear(int mouseX, int mouseY) {
+        for (int i = board.getWires().size() - 1; i >= 0; i--) {
+            Wire w = board.getWires().get(i);
+            if (w.isNear(mouseX, mouseY)) {
+                return w;
+            }
+        }
+        return null;
     }
 
     /** Moves the pressed component smoothly or stretches the wire preview. */
@@ -282,14 +411,34 @@ public class CircuitPanel extends JPanel {
 
         // Wires are drawn under components so pin dots sit on top.
         for (Wire w : board.getWires()) {
-            w.draw(g2);
+            w.draw(g2, w == selectedWire);
         }
         for (CircuitComponent c : board.getComponents()) {
             c.draw(g2);
         }
 
+        drawSelectedComponent(g2);
         drawWirePreview(g2);
         drawHoverRing(g2);
+    }
+
+    /** Paints a crisp glowing border around the selected component. */
+    private void drawSelectedComponent(Graphics2D g2) {
+        if (selectedComponent == null) {
+            return;
+        }
+        int pad = 5;
+        int x = selectedComponent.getX() - pad;
+        int y = selectedComponent.getY() - pad;
+        int w = selectedComponent.getWidth() + pad * 2;
+        int h = selectedComponent.getHeight() + pad * 2;
+        int arc = 14;
+        g2.setColor(SELECTION_GLOW_COLOR);
+        g2.setStroke(new BasicStroke(7f));
+        g2.drawRoundRect(x, y, w, h, arc, arc);
+        g2.setColor(SELECTION_COLOR);
+        g2.setStroke(new BasicStroke(2.2f));
+        g2.drawRoundRect(x, y, w, h, arc, arc);
     }
 
     /** Paints a dashed glowing cyan preview curve from the source pin to the cursor. */
