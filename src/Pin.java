@@ -3,6 +3,8 @@
  * Stores its position relative to the parent component and its boolean signal.
  */
 public class Pin {
+    public static final int PIN_HIT_RADIUS = 12;
+
     private String id;
     private CircuitComponent parent;
     private boolean isOutput;
@@ -63,5 +65,12 @@ public class Pin {
     /** Y position of this pin on the board (parent position + local offset). */
     public int getWorldY() {
         return parent.getY() + offsetY;
+    }
+
+    /** Returns true when the given point is within the pin's clickable radius. */
+    public boolean contains(int mouseX, int mouseY) {
+        int dx = mouseX - getWorldX();
+        int dy = mouseY - getWorldY();
+        return dx * dx + dy * dy <= PIN_HIT_RADIUS * PIN_HIT_RADIUS;
     }
 }

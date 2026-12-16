@@ -32,19 +32,59 @@ public class CircuitBoard {
         wires.add(w);
     }
 
-    /** Runs one simulation step: refresh outputs, move signals, refresh results. */
+    /** Returns true when the given input pin already has an incoming wire. */
+    public boolean hasIncomingWire(Pin targetPin) {
+        for (Wire w : wires) {
+            if (w.getTarget() == targetPin) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Connects an output pin to a free input pin on a different component,
+     * adds the wire, and runs the simulation. Returns the new wire, or null
+     * when the connection is not allowed.
+     */
+    public Wire connectPins(Pin source, Pin target) {
+        if (source == null || target == null) {
+            return null;
+        }
+        if (!source.isOutput() || target.isOutput()) {
+            return null;
+        }
+        if (source.getParent() == target.getParent()) {
+            return null;
+        }
+        if (hasIncomingWire(target)) {
+            return null;
+        }
+        Wire w = new Wire(source, target);
+        wires.add(w);
+        stepSimulation();
+        return w;
+    }
+
+    /**
+     * Runs one simulation step: refresh outputs, move signals along wires,
+     * and refresh results. Repeats wire passes so signals reach every stage
+     * of the circuit in a single step.
+     */
     public void stepSimulation() {
         // 1. Every component refreshes its output pins (e.g. a switch writes isOn).
         for (CircuitComponent c : components) {
             c.evaluate();
         }
-        // 2. Every wire copies the new source signal to its target pin.
-        for (Wire w : wires) {
-            w.updateSignal();
-        }
-        // 3. Every component reads its inputs again (e.g. an LED turns on).
-        for (CircuitComponent c : components) {
-            c.evaluate();
+        // 2. Wires copy source signals to target pins and components read
+        //    inputs again. Extra passes let signals cross several components.
+        for (int pass = 0; pass <= components.size(); pass++) {
+            for (Wire w : wires) {
+                w.updateSignal();
+            }
+            for (CircuitComponent c : components) {
+                c.evaluate();
+            }
         }
     }
 
