@@ -12,6 +12,7 @@ public class Pin {
     private int offsetY;
     private boolean signalState;
 
+    /** Creates a pin on a parent component at a local offset; output pins drive signals. */
     public Pin(String id, CircuitComponent parent, boolean isOutput, int offsetX, int offsetY) {
         this.id = id;
         this.parent = parent;
@@ -21,38 +22,47 @@ public class Pin {
         this.signalState = false;
     }
 
+    /** Returns the pin identifier, such as "in0" or "out". */
     public String getId() {
         return id;
     }
 
+    /** Returns the component that owns this pin. */
     public CircuitComponent getParent() {
         return parent;
     }
 
+    /** Returns true when this pin is an output pin. */
     public boolean isOutput() {
         return isOutput;
     }
 
+    /** Returns the horizontal offset from the parent's left edge. */
     public int getOffsetX() {
         return offsetX;
     }
 
+    /** Sets the horizontal offset from the parent's left edge. */
     public void setOffsetX(int offsetX) {
         this.offsetX = offsetX;
     }
 
+    /** Returns the vertical offset from the parent's top edge. */
     public int getOffsetY() {
         return offsetY;
     }
 
+    /** Sets the vertical offset from the parent's top edge. */
     public void setOffsetY(int offsetY) {
         this.offsetY = offsetY;
     }
 
+    /** Returns the current boolean signal on this pin. */
     public boolean getSignalState() {
         return signalState;
     }
 
+    /** Sets the boolean signal on this pin. */
     public void setSignalState(boolean signalState) {
         this.signalState = signalState;
     }

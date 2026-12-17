@@ -17,6 +17,7 @@ public class ClockInput extends CircuitComponent {
 
     private boolean isHigh;
 
+    /** Creates a LOW clock with one output pin, placed at the given cell. */
     public ClockInput(int row, int col, String label) {
         super(row, col, CARD_WIDTH, CARD_HEIGHT, label);
         this.isHigh = false;
@@ -30,16 +31,19 @@ public class ClockInput extends CircuitComponent {
         evaluate();
     }
 
+    /** Returns true when the clock is HIGH. */
     public boolean isHigh() {
         return isHigh;
     }
 
+    /** Copies the clock state to its output pin. */
     @Override
     public void evaluate() {
         // The clock drives its output pin with its own state.
         outputPins.get(0).setSignalState(isHigh);
     }
 
+    /** Paints the clock card, its square-wave icon, and its output pin. */
     @Override
     public void draw(Graphics2D g) {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);

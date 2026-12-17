@@ -16,6 +16,7 @@ public class SwitchInput extends CircuitComponent {
 
     private boolean isOn;
 
+    /** Creates an OFF switch with one output pin, placed at the given cell. */
     public SwitchInput(int row, int col, String label) {
         super(row, col, CARD_WIDTH, CARD_HEIGHT, label);
         this.isOn = false;
@@ -28,16 +29,19 @@ public class SwitchInput extends CircuitComponent {
         isOn = !isOn;
     }
 
+    /** Returns true when the switch is ON. */
     public boolean isOn() {
         return isOn;
     }
 
+    /** Copies the switch state to its output pin. */
     @Override
     public void evaluate() {
         // The switch drives its output pin with its own state.
         outputPins.get(0).setSignalState(isOn);
     }
 
+    /** Paints the switch card, its ON/OFF badge, and its output pin dot. */
     @Override
     public void draw(Graphics2D g) {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);

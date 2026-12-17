@@ -20,6 +20,7 @@ public abstract class CircuitComponent {
     protected ArrayList<Pin> inputPins;
     protected ArrayList<Pin> outputPins;
 
+    /** Creates a component at a grid cell with the given size and label. */
     public CircuitComponent(int row, int col, int width, int height, String label) {
         this.row = row;
         this.col = col;
@@ -84,38 +85,47 @@ public abstract class CircuitComponent {
         drawPinDot(g, pin);
     }
 
+    /** Returns the grid row of this component. */
     public int getRow() {
         return row;
     }
 
+    /** Returns the grid column of this component. */
     public int getCol() {
         return col;
     }
 
+    /** Returns the left pixel position of this component. */
     public int getX() {
         return x;
     }
 
+    /** Returns the top pixel position of this component. */
     public int getY() {
         return y;
     }
 
+    /** Returns the pixel width of this component. */
     public int getWidth() {
         return width;
     }
 
+    /** Returns the pixel height of this component. */
     public int getHeight() {
         return height;
     }
 
+    /** Returns the display label of this component. */
     public String getLabel() {
         return label;
     }
 
+    /** Returns the input pins of this component. */
     public ArrayList<Pin> getInputPins() {
         return inputPins;
     }
 
+    /** Returns the output pins of this component. */
     public ArrayList<Pin> getOutputPins() {
         return outputPins;
     }

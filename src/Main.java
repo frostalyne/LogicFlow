@@ -5,16 +5,22 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.event.KeyEvent;
 import java.io.File;
 import java.io.IOException;
+import javax.swing.AbstractAction;
+import javax.swing.ActionMap;
 import javax.swing.BorderFactory;
+import javax.swing.InputMap;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JComponent;
 import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.filechooser.FileNameExtensionFilter;
@@ -25,7 +31,8 @@ import javax.swing.filechooser.FileNameExtensionFilter;
  * that spawns new Switch, LED, AND, OR, NOT, XOR, and Clock components on
  * open grid cells. Play/Pause runs a 600ms clock timer; Step runs one tick.
  * Save and Load use pretty-printed JSON files, and Presets loads a built-in
- * Half Adder or Clock XOR Demo circuit.
+ * Half Adder or Clock XOR Demo circuit. A slim bottom bar shows the quick
+ * controls.
  */
 public class Main {
     private static final Color TOOLBAR_BG = new Color(0x161A21);
@@ -40,6 +47,7 @@ public class Main {
     private static Timer simTimer;
     private static JButton playPauseButton;
 
+    /** Starts the LogicFlow window on the Swing event thread. */
     public static void main(String[] args) {
         SwingUtilities.invokeLater(new Runnable() {
             @Override
@@ -61,6 +69,7 @@ public class Main {
         board.stepSimulation();
 
         panel = new CircuitPanel(board);
+        bindSpaceKey();
 
         JFrame frame = new JFrame("LogicFlow");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -69,7 +78,51 @@ public class Main {
         frame.setLayout(new BorderLayout());
         frame.add(createToolbar(), BorderLayout.NORTH);
         frame.add(panel, BorderLayout.CENTER);
+        frame.add(createStatusBar(), BorderLayout.SOUTH);
         frame.setVisible(true);
+    }
+
+    /** Builds the slim dark bottom bar with quick control hints. */
+    private static JPanel createStatusBar() {
+        JPanel bar = new JPanel(new BorderLayout());
+        bar.setBackground(TOOLBAR_BG);
+        bar.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(1, 0, 0, 0, new Color(0x2E3642)),
+                BorderFactory.createEmptyBorder(5, 14, 5, 14)));
+
+        JLabel hint = new JLabel(
+                "Drag from output pin to wire | Click + Del or Right-click to delete | Space/Play to run clock");
+        hint.setForeground(MUTED_FG);
+        hint.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        bar.add(hint, BorderLayout.WEST);
+        return bar;
+    }
+
+    /** Binds the Space key to Play/Pause while the window has focus. */
+    private static void bindSpaceKey() {
+        InputMap inputMap = panel.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
+        ActionMap actionMap = panel.getActionMap();
+        inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, 0), "togglePlay");
+        actionMap.put("togglePlay", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                togglePlayPause();
+            }
+        });
+    }
+
+    /** Starts or stops the clock timer and updates the Play/Pause label. */
+    private static void togglePlayPause() {
+        if (simTimer == null || playPauseButton == null) {
+            return;
+        }
+        if (simTimer.isRunning()) {
+            simTimer.stop();
+            playPauseButton.setText("Play");
+        } else {
+            simTimer.start();
+            playPauseButton.setText("Pause");
+        }
     }
 
     /** Builds the dark top toolbar: spawn buttons on the left, Clear on the right. */
@@ -136,13 +189,7 @@ public class Main {
         playPauseButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                if (simTimer.isRunning()) {
-                    simTimer.stop();
-                    playPauseButton.setText("Play");
-                } else {
-                    simTimer.start();
-                    playPauseButton.setText("Pause");
-                }
+                togglePlayPause();
             }
         });
         return playPauseButton;

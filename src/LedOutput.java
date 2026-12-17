@@ -17,6 +17,7 @@ public class LedOutput extends CircuitComponent {
 
     private boolean isLit;
 
+    /** Creates an unlit LED with one input pin, placed at the given cell. */
     public LedOutput(int row, int col, String label) {
         super(row, col, BOX_WIDTH, BOX_HEIGHT, label);
         this.isLit = false;
@@ -24,16 +25,19 @@ public class LedOutput extends CircuitComponent {
         inputPins.add(new Pin("in", this, false, 0, BULB_CENTER_Y));
     }
 
+    /** Returns true when the LED is lit. */
     public boolean isLit() {
         return isLit;
     }
 
+    /** Copies the signal on the input pin to the bulb state. */
     @Override
     public void evaluate() {
         // The LED copies the signal on its input pin.
         isLit = inputPins.get(0).getSignalState();
     }
 
+    /** Paints the bulb, its glow when lit, the base, and the label. */
     @Override
     public void draw(Graphics2D g) {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);

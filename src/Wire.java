@@ -19,15 +19,18 @@ public class Wire {
     private Pin source;
     private Pin target;
 
+    /** Creates a wire from an output pin to an input pin. */
     public Wire(Pin source, Pin target) {
         this.source = source;
         this.target = target;
     }
 
+    /** Returns the output pin at the start of this wire. */
     public Pin getSource() {
         return source;
     }
 
+    /** Returns the input pin at the end of this wire. */
     public Pin getTarget() {
         return target;
     }
@@ -37,6 +40,7 @@ public class Wire {
         target.setSignalState(source.getSignalState());
     }
 
+    /** Paints the wire in its normal, unselected style. */
     public void draw(Graphics2D g) {
         draw(g, false);
     }

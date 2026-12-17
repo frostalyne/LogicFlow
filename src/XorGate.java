@@ -14,6 +14,7 @@ public class XorGate extends CircuitComponent {
     public static final int GATE_HEIGHT = 72;
     private static final Color SIGNAL_COLOR = new Color(0x22D3EE);
 
+    /** Creates an XOR gate with two input pins and one output pin. */
     public XorGate(int row, int col, String label) {
         super(row, col, GATE_WIDTH, GATE_HEIGHT, label);
         // Two input pins on the left edge, one output pin on the right edge.
@@ -22,6 +23,7 @@ public class XorGate extends CircuitComponent {
         outputPins.add(new Pin("out", this, true, GATE_WIDTH, 36));
     }
 
+    /** Sets the output true only when the two inputs differ. */
     @Override
     public void evaluate() {
         boolean in0 = inputPins.get(0).getSignalState();
@@ -29,6 +31,7 @@ public class XorGate extends CircuitComponent {
         outputPins.get(0).setSignalState(in0 != in1);
     }
 
+    /** Paints the gate card, its label, and its pins. */
     @Override
     public void draw(Graphics2D g) {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);

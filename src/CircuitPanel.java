@@ -62,6 +62,7 @@ public class CircuitPanel extends JPanel {
     private CircuitComponent selectedComponent;
     private Wire selectedWire;
 
+    /** Creates the canvas for the given board and installs mouse and key handlers. */
     public CircuitPanel(CircuitBoard board) {
         this.board = board;
         setBackground(BACKGROUND);
@@ -408,6 +409,7 @@ public class CircuitPanel extends JPanel {
         return value;
     }
 
+    /** Paints the grid, wires, components, selection glow, wire preview, and hover ring. */
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);

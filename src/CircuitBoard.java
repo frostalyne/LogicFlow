@@ -14,6 +14,7 @@ public class CircuitBoard {
     private ArrayList<CircuitComponent> components;
     private ArrayList<Wire> wires;
 
+    /** Creates an empty board with an all-null grid and no wires. */
     public CircuitBoard() {
         grid = new CircuitComponent[ROWS][COLS];
         components = new ArrayList<CircuitComponent>();
@@ -305,10 +306,12 @@ public class CircuitBoard {
         return value;
     }
 
+    /** Returns the 2D placement grid of the board. */
     public CircuitComponent[][] getGrid() {
         return grid;
     }
 
+    /** Returns the component in the given cell, or null when empty or out of bounds. */
     public CircuitComponent getComponentAt(int row, int col) {
         if (row < 0 || row >= ROWS || col < 0 || col >= COLS) {
             return null;
@@ -316,10 +319,12 @@ public class CircuitBoard {
         return grid[row][col];
     }
 
+    /** Returns all components on the board. */
     public ArrayList<CircuitComponent> getComponents() {
         return components;
     }
 
+    /** Returns all wires on the board. */
     public ArrayList<Wire> getWires() {
         return wires;
     }

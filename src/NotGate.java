@@ -15,6 +15,7 @@ public class NotGate extends CircuitComponent {
     private static final Color SIGNAL_COLOR = new Color(0x22D3EE);
     private static final int BUBBLE_RADIUS = 8;
 
+    /** Creates a NOT gate with one input pin and one output pin. */
     public NotGate(int row, int col, String label) {
         super(row, col, GATE_WIDTH, GATE_HEIGHT, label);
         // One input pin on the left edge, one output pin on the right edge.
@@ -22,12 +23,14 @@ public class NotGate extends CircuitComponent {
         outputPins.add(new Pin("out", this, true, GATE_WIDTH, 36));
     }
 
+    /** Sets the output to the opposite of the input. */
     @Override
     public void evaluate() {
         boolean in0 = inputPins.get(0).getSignalState();
         outputPins.get(0).setSignalState(!in0);
     }
 
+    /** Paints the gate card, the inverter bubble, its label, and its pins. */
     @Override
     public void draw(Graphics2D g) {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
