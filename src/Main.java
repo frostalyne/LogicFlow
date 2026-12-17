@@ -5,19 +5,27 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.io.File;
+import java.io.IOException;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
+import javax.swing.filechooser.FileNameExtensionFilter;
 
 /**
  * Main - starts the LogicFlow desktop window.
  * Builds a demo circuit (one Switch wired to one LED) and a dark toolbar
  * that spawns new Switch, LED, AND, OR, NOT, XOR, and Clock components on
  * open grid cells. Play/Pause runs a 600ms clock timer; Step runs one tick.
+ * Save and Load use pretty-printed JSON files, and Presets loads a built-in
+ * Half Adder or Clock XOR Demo circuit.
  */
 public class Main {
     private static final Color TOOLBAR_BG = new Color(0x161A21);
@@ -56,7 +64,7 @@ public class Main {
 
         JFrame frame = new JFrame("LogicFlow");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.setSize(1000, 700);
+        frame.setSize(1220, 720);
         frame.setLocationRelativeTo(null);
         frame.setLayout(new BorderLayout());
         frame.add(createToolbar(), BorderLayout.NORTH);
@@ -100,6 +108,9 @@ public class Main {
         right.setBackground(TOOLBAR_BG);
         right.add(createPlayPauseButton());
         right.add(createStepButton());
+        right.add(createPresetSelector());
+        right.add(createSaveButton());
+        right.add(createLoadButton());
         right.add(createClearButton());
 
         toolbar.add(left, BorderLayout.WEST);
@@ -147,6 +158,124 @@ public class Main {
             }
         });
         return button;
+    }
+
+    /** Creates the Presets dropdown with the built-in circuits. */
+    private static JComboBox<String> createPresetSelector() {
+        final String[] names = CircuitStorage.getPresetNames();
+        final String[] items = new String[names.length + 1];
+        items[0] = "Presets";
+        for (int i = 0; i < names.length; i++) {
+            items[i + 1] = names[i];
+        }
+        final JComboBox<String> combo = new JComboBox<String>(items);
+        combo.setBackground(BUTTON_BG);
+        combo.setForeground(BUTTON_FG);
+        combo.setFont(new Font("SansSerif", Font.BOLD, 13));
+        combo.setFocusable(false);
+        combo.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(0x3A4254)),
+                BorderFactory.createEmptyBorder(4, 8, 4, 8)));
+        combo.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                int idx = combo.getSelectedIndex();
+                if (idx <= 0) {
+                    return;
+                }
+                String presetName = (String) combo.getSelectedItem();
+                // Reset to the placeholder before loading, so the dropdown
+                // can pick the same preset again later.
+                combo.setSelectedIndex(0);
+                loadPreset(presetName);
+            }
+        });
+        return combo;
+    }
+
+    /** Loads a built-in preset onto the board and clears the selection. */
+    private static void loadPreset(String presetName) {
+        try {
+            CircuitStorage.loadPreset(board, presetName);
+            panel.clearSelection();
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(panel,
+                    "Could not load preset: " + ex.getMessage(),
+                    "Preset Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    /** Creates the Save button that writes the board to a .json file. */
+    private static JButton createSaveButton() {
+        JButton button = styleButton(new JButton("Save"));
+        button.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                saveCircuit();
+            }
+        });
+        return button;
+    }
+
+    /** Creates the Load button that reads a circuit from a .json file. */
+    private static JButton createLoadButton() {
+        JButton button = styleButton(new JButton("Load"));
+        button.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                loadCircuit();
+            }
+        });
+        return button;
+    }
+
+    /** Opens a save dialog and writes the board to the chosen .json file. */
+    private static void saveCircuit() {
+        JFileChooser chooser = createJsonChooser();
+        chooser.setDialogTitle("Save Circuit");
+        chooser.setSelectedFile(new File("circuit.json"));
+        if (chooser.showSaveDialog(panel) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        File file = chooser.getSelectedFile();
+        if (!file.getName().toLowerCase().endsWith(".json")) {
+            file = new File(file.getParentFile(), file.getName() + ".json");
+        }
+        try {
+            CircuitStorage.saveToJson(board, file);
+            JOptionPane.showMessageDialog(panel,
+                    "Circuit saved to " + file.getName() + ".",
+                    "Save", JOptionPane.INFORMATION_MESSAGE);
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(panel,
+                    "Could not save circuit: " + ex.getMessage(),
+                    "Save Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    /** Opens an open dialog and loads the chosen .json file onto the board. */
+    private static void loadCircuit() {
+        JFileChooser chooser = createJsonChooser();
+        chooser.setDialogTitle("Load Circuit");
+        if (chooser.showOpenDialog(panel) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        File file = chooser.getSelectedFile();
+        try {
+            CircuitStorage.loadFromJson(file, board);
+            panel.clearSelection();
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(panel,
+                    "Could not load circuit: " + ex.getMessage(),
+                    "Load Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    /** Creates a file chooser that shows only .json files. */
+    private static JFileChooser createJsonChooser() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setFileFilter(new FileNameExtensionFilter("JSON files (*.json)", "json"));
+        return chooser;
     }
 
     /** Creates the toolbar button that clears every component and wire. */

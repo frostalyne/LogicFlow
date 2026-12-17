@@ -83,6 +83,25 @@ public class CircuitBoard {
         }
     }
 
+    /**
+     * Rebuilds the 2D grid from scratch so every component sits in the cell
+     * that matches its current row and column.
+     */
+    public void rebuildGrid() {
+        for (int r = 0; r < ROWS; r++) {
+            for (int k = 0; k < COLS; k++) {
+                grid[r][k] = null;
+            }
+        }
+        for (CircuitComponent c : components) {
+            int row = c.getRow();
+            int col = c.getCol();
+            if (row >= 0 && row < ROWS && col >= 0 && col < COLS) {
+                grid[row][col] = c;
+            }
+        }
+    }
+
     /** Returns true when the given input pin already has an incoming wire. */
     public boolean hasIncomingWire(Pin targetPin) {
         for (Wire w : wires) {
