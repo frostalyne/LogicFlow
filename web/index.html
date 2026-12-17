@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LogicFlow</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #161A21;
+      color: #E6E9EF;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 24px 16px;
+      box-sizing: border-box;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+    p {
+      margin: 0 0 20px;
+      color: #9AA4B2;
+      font-size: 14px;
+      text-align: center;
+    }
+  </style>
+  <script src="https://cjrtnc.leaningtech.com/3.0/cj3loader.js"></script>
+</head>
+<body>
+  <h1>LogicFlow</h1>
+  <p>Drag from output pin to wire | Click + Del or Right-click to delete | Space/Play to run clock</p>
+  <script>
+    (async function () {
+      await cheerpjInit();
+      cheerpjCreateDisplay(1200, 760);
+      await cheerpjRunJar("/app/LogicFlow.jar");
+    })();
+  </script>
+</body>
+</html>
