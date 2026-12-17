@@ -190,6 +190,20 @@ public class CircuitPanel extends JPanel {
         return selectedWire;
     }
 
+    /**
+     * Runs one simulation tick: pulses every ClockInput, steps the board,
+     * and repaints the canvas.
+     */
+    public void runSimulationTick() {
+        for (CircuitComponent c : board.getComponents()) {
+            if (c instanceof ClockInput) {
+                ((ClockInput) c).pulse();
+            }
+        }
+        board.stepSimulation();
+        repaint();
+    }
+
     /** Clears the current selection and repaints. */
     public void clearSelection() {
         selectedComponent = null;

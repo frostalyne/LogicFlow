@@ -11,11 +11,13 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 
 /**
  * Main - starts the LogicFlow desktop window.
  * Builds a demo circuit (one Switch wired to one LED) and a dark toolbar
- * that spawns new Switch, LED, AND, OR, NOT, and XOR components on open grid cells.
+ * that spawns new Switch, LED, AND, OR, NOT, XOR, and Clock components on
+ * open grid cells. Play/Pause runs a 600ms clock timer; Step runs one tick.
  */
 public class Main {
     private static final Color TOOLBAR_BG = new Color(0x161A21);
@@ -23,8 +25,12 @@ public class Main {
     private static final Color BUTTON_FG = new Color(0xE5E7EB);
     private static final Color MUTED_FG = new Color(0x9CA3AF);
 
+    private static final int TICK_MS = 600;
+
     private static CircuitBoard board;
     private static CircuitPanel panel;
+    private static Timer simTimer;
+    private static JButton playPauseButton;
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(new Runnable() {
@@ -78,9 +84,22 @@ public class Main {
         left.add(createSpawnButton("OR", "or"));
         left.add(createSpawnButton("+ NOT", "not"));
         left.add(createSpawnButton("+ XOR", "xor"));
+        left.add(createSpawnButton("+ Clock", "clock"));
+
+        // One shared 600ms timer drives Play/Pause; Step uses the same tick.
+        simTimer = new Timer(TICK_MS, new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (panel != null) {
+                    panel.runSimulationTick();
+                }
+            }
+        });
 
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 8));
         right.setBackground(TOOLBAR_BG);
+        right.add(createPlayPauseButton());
+        right.add(createStepButton());
         right.add(createClearButton());
 
         toolbar.add(left, BorderLayout.WEST);
@@ -95,6 +114,36 @@ public class Main {
             @Override
             public void actionPerformed(ActionEvent e) {
                 spawn(type);
+            }
+        });
+        return button;
+    }
+
+    /** Creates the Play/Pause toggle button for the 600ms clock timer. */
+    private static JButton createPlayPauseButton() {
+        playPauseButton = styleButton(new JButton("Play"));
+        playPauseButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (simTimer.isRunning()) {
+                    simTimer.stop();
+                    playPauseButton.setText("Play");
+                } else {
+                    simTimer.start();
+                    playPauseButton.setText("Pause");
+                }
+            }
+        });
+        return playPauseButton;
+    }
+
+    /** Creates the Step button that runs one manual simulation tick. */
+    private static JButton createStepButton() {
+        JButton button = styleButton(new JButton("Step"));
+        button.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                panel.runSimulationTick();
             }
         });
         return button;
@@ -134,6 +183,9 @@ public class Main {
         if (type.equals("switch")) {
             width = SwitchInput.CARD_WIDTH;
             height = SwitchInput.CARD_HEIGHT;
+        } else if (type.equals("clock")) {
+            width = ClockInput.CARD_WIDTH;
+            height = ClockInput.CARD_HEIGHT;
         } else if (type.equals("led")) {
             width = LedOutput.BOX_WIDTH;
             height = LedOutput.BOX_HEIGHT;
@@ -159,6 +211,8 @@ public class Main {
         CircuitComponent c;
         if (type.equals("switch")) {
             c = new SwitchInput(row, col, "Switch");
+        } else if (type.equals("clock")) {
+            c = new ClockInput(row, col, "CLOCK");
         } else if (type.equals("led")) {
             c = new LedOutput(row, col, "LED");
         } else if (type.equals("and")) {

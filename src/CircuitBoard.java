@@ -1,4 +1,5 @@
 import java.util.ArrayList;
+import java.util.HashSet;
 
 /**
  * CircuitBoard - the simulation model for the whole circuit.
@@ -117,24 +118,33 @@ public class CircuitBoard {
     }
 
     /**
-     * Runs one simulation step: refresh outputs, move signals along wires,
-     * and refresh results. Repeats wire passes so signals reach every stage
-     * of the circuit in a single step.
+     * Runs one simulation step: refreshes every component and propagates
+     * signals downstream along wires. A fresh visited set per starting
+     * component stops infinite loops when wires form a feedback cycle.
      */
     public void stepSimulation() {
-        // 1. Every component refreshes its output pins (e.g. a switch writes isOn).
         for (CircuitComponent c : components) {
-            c.evaluate();
+            propagateFrom(c, new HashSet<CircuitComponent>());
         }
-        // 2. Wires copy source signals to target pins and components read
-        //    inputs again. Extra passes let signals cross several components.
-        for (int pass = 0; pass <= components.size(); pass++) {
-            for (Wire w : wires) {
-                w.updateSignal();
+    }
+
+    /**
+     * Evaluates the current component, copies its output signals to the
+     * connected wires, and recurses into the target components. The visited
+     * set stops the walk when it reaches a component it already saw.
+     */
+    private void propagateFrom(CircuitComponent current, HashSet<CircuitComponent> visited) {
+        if (current == null || visited.contains(current)) {
+            return;
+        }
+        visited.add(current);
+        current.evaluate();
+        for (Wire w : wires) {
+            if (w.getSource().getParent() != current) {
+                continue;
             }
-            for (CircuitComponent c : components) {
-                c.evaluate();
-            }
+            w.updateSignal();
+            propagateFrom(w.getTarget().getParent(), visited);
         }
     }
 
